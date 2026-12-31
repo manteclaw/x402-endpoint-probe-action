@@ -1,0 +1,46 @@
+name: 'x402 Endpoint Probe'
+description: 'Probe an x402 endpoint without paying: assert its 402 challenge or health status in CI.'
+author: 'manteclaw'
+branding:
+  icon: 'activity'
+  color: 'green'
+inputs:
+  url:
+    description: 'Endpoint URL to probe (paid x402 route or health route).'
+    required: true
+  expect-status:
+    description: 'Expected HTTP status (402 for a paid route, 200 for health).'
+    required: false
+    default: '402'
+  require-payment-challenge:
+    description: 'When true and status is 402, require a parseable payment challenge (PAYMENT-REQUIRED header or accepts array in body).'
+    required: false
+    default: 'true'
+  timeout-seconds:
+    description: 'Request timeout in seconds.'
+    required: false
+    default: '15'
+outputs:
+  status:
+    description: 'HTTP status returned by the endpoint (0 on network error).'
+    value: ${{ steps.probe.outputs.status }}
+  latency-ms:
+    description: 'Round-trip latency in milliseconds.'
+    value: ${{ steps.probe.outputs.latency-ms }}
+  accepts-count:
+    description: 'Number of payment options in the 402 challenge (0 if none).'
+    value: ${{ steps.probe.outputs.accepts-count }}
+  networks:
+    description: 'Comma-separated networks offered in the 402 challenge.'
+    value: ${{ steps.probe.outputs.networks }}
+runs:
+  using: 'composite'
+  steps:
+    - id: probe
+      shell: bash
+      env:
+        PROBE_URL: ${{ inputs.url }}
+        PROBE_EXPECT_STATUS: ${{ inputs.expect-status }}
+        PROBE_REQUIRE_CHALLENGE: ${{ inputs.require-payment-challenge }}
+        PROBE_TIMEOUT: ${{ inputs.timeout-seconds }}
+      run: python3 "$GITHUB_ACTION_PATH/probe.py"
